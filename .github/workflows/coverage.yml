@@ -25,8 +25,29 @@ jobs:
         run: echo 'Python environment synced. No test files exist yet; functional tests and coverage were not run.' >> "$GITHUB_STEP_SUMMARY"
       - run: uv run --locked python -m pytest tests --cov --cov-config=.coveragerc --cov-report=xml:coverage.xml
         if: hashFiles('tests/**/test_*.py', 'tests/**/*_test.py') != ''
+      - name: Run offline personal regressions
+        run: |
+          python -B -m unittest discover -s personal
+          python -B -m unittest discover -s personal/bench
+      - name: Check coverage report
+        if: hashFiles('tests/**/test_*.py', 'tests/**/*_test.py') != ''
+        env:
+          HAS_TOKEN: ${{ secrets.CODECOV_TOKEN != '' }}
+        id: report
+        run: |
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          root = ET.parse("coverage.xml").getroot()
+          if int(root.attrib["lines-valid"]) <= 0:
+              raise SystemExit("Empty coverage report")
+          print("Line coverage:", root.attrib["line-rate"])
+          PY
+          echo "upload=$HAS_TOKEN" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_TOKEN" != true ]; then
+            echo "Coverage XML verified. Codecov upload requires CODECOV_TOKEN." >> "$GITHUB_STEP_SUMMARY"
+          fi
       - uses: codecov/codecov-action@v7.1.1
-        if: hashFiles('tests/**/test_*.py', 'tests/**/*_test.py') != '' && github.actor != 'dependabot[bot]' && (github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'))
+        if: steps.report.outputs.upload == 'true' && hashFiles('tests/**/test_*.py', 'tests/**/*_test.py') != '' && github.actor != 'dependabot[bot]' && (github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'))
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: coverage.xml
