@@ -19,6 +19,21 @@ def read(name):
         return list(csv.DictReader(file))
 
 
+def corpus(extended=True):
+    rows = {r["chunk_id"]: r for r in read("candidates")}
+    if extended:
+        # Songpa rules, annex 4, table 1 gives the unit only in the header.
+        for row in rows.values():
+            if (row["document_id"] == "songpa-rules:attachment:121237861"
+                    and row["source_location"].startswith("table-1/row[")):
+                size, sep, uses = body(row).partition(" | ")
+                if sep and size.isdecimal():
+                    row["text"] = json.dumps({"text": f"규격봉투 용량 {size}ℓ | 용도 {uses}"})
+        annex = json.loads((DATA / "annex.json").read_text(encoding="utf8"))
+        rows.update((r["chunk_id"], r) for r in annex["rows"])
+    return [rows[k] for k in sorted(rows)]
+
+
 def body(row):
     item = json.loads(row["text"])
     if "text" in item:
@@ -53,7 +68,51 @@ def rank(question, district, candidates):
     return sorted(scored.values(), key=lambda pair: -pair[0])
 
 
-def matches_area(question, text):
+def price_tags(text):
+    """Only priced cells qualify. A dash is not a free or quoted price."""
+    cells = [re.sub(r"\s", "", c) for c in text.split("|")]
+    def amount(value):
+        return bool(re.fullmatch(r"[0-9]+(?:,[0-9]{3})*", value))
+    tags = []
+    if len(cells) == 4 and cells[0] == "일반규격봉투가격(원)":
+        if amount(cells[2].removeprefix("생활폐기물용")):
+            tags.append("home")
+        if amount(cells[3].removeprefix("사업장생활폐기물용")):
+            tags.append("business")
+    elif len(cells) == 4 and cells[0] == "일반규격봉투" and amount(cells[-1]):
+        if cells[1] == "생활폐기물용":
+            tags.append("home")
+        if cells[1] == "사업장용":
+            tags.append("business")
+    elif len(cells) == 3 and cells[0] == "특수규격봉투" and amount(cells[-1]):
+        # Songpa classifies special bags as household waste, with one price column.
+        tags.extend(("special", "home"))
+    return tags
+
+
+def matches_scope(question, text):
+    q = "".join(question.split())
+    if re.search(r"\d\.\d+(?:l|리터|m2)", unicodedata.normalize("NFKC", q).lower()):
+        return False
+    if "단독주택" in q and "색상" in q and "단독주택" not in text:
+        return False
+    if "봉투" not in q or not any(k in q for k in ("가격", "얼마", "금액", "비용")):
+        return True
+    tags = price_tags(text)
+    if not tags or "음식물" in q or ("특수" in q) != ("special" in tags):
+        return False
+    if "사업장" in q:
+        return "business" in tags
+    return not ("가정" in q or "생활폐기물용" in q) or "home" in tags
+
+
+def matches_conditions(question, text, *, extended=True):
+    if extended and not matches_scope(question, text):
+        return False
+    if extended and ("봉투" in question or text.startswith("일반규격봉투 가격")):
+        volumes = {t for t in terms(question) if t.endswith("l")}
+        if volumes and not volumes <= terms(text):
+            return False
     # The same table row can hold fees for two independent items.
     if "에어컨" not in question:
         return True
@@ -69,8 +128,8 @@ def matches_area(question, text):
 
 def search(question, district):
     # Never use evaluation labels or saved answers for retrieval.
-    candidates = sorted(read("candidates"), key=lambda r: r["chunk_id"])
-    return [row for score, row in rank(question, district, candidates) if score > 0 and matches_area(question, body(row))][:5]
+    candidates = corpus()
+    return [row for score, row in rank(question, district, candidates) if score > 0 and matches_conditions(question, body(row))][:5]
 
 
 def measure(cases, runs, candidates, variant, rerank=False):

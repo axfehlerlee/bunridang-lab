@@ -5,7 +5,8 @@ from html import escape
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-from bunri import DISTRICTS, body, search
+from app_version import LABEL
+from bunri import DISTRICTS, body, corpus, search
 
 
 def page(query="", district="서대문구"):
@@ -25,7 +26,7 @@ def page(query="", district="서대문구"):
         <h2>{escape(row['title'])}</h2><p>{escape(body(row))}</p>{link}</article>""")
     options = "".join(f'<option {"selected" if d==district else ""}>{d}</option>' for d in DISTRICTS)
     return f"""<!doctype html><html lang="ko"><meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1"><title>분리당 개인 연구실</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1"><title>분리당 개인 연구실 {LABEL}</title>
     <style>
     body{{background:#f4f6ee;color:#163c30;font:17px/1.7 system-ui;margin:6vh auto;padding:0 5%;max-width:780px;overflow-wrap:anywhere}}
     h1{{letter-spacing:-.06em;font-size:clamp(32px,6vw,52px);margin:12px 0}}h2{{font-size:19px}}
@@ -34,9 +35,9 @@ def page(query="", district="서대문구"):
     input,select,button{{font:inherit;border:1px solid #abc4b4;padding:11px;border-radius:10px;background:white;color:inherit}}
     input{{flex:1;min-width:150px}}button{{background:#155542;color:white;cursor:pointer;padding-inline:24px}}
     a{{color:#09604b}}footer{{margin-top:36px}}
-    </style><main><small>분리당　/　개인 연구실　·　2026.11.26 개발 표본</small>
+    </style><main><small>분리당　/　개인 연구실　·　개발 버전 {LABEL}</small>
     <h1>우리 동네 분리배출 근거 찾기</h1>
-    두 구의 저장된 검색 후보 60건에서 관련 조문과 표를 찾습니다.
+    두 구의 저장된 검색 후보 {len(corpus())}건에서 관련 조문과 표를 찾습니다.
     <form><select name="district" aria-label="지역">{options}</select>
     <input name="q" aria-label="검색어" required maxlength="160" value="{escape(query)}" placeholder="예: 신문지, 종량제 봉투">
     <button>검색</button></form>

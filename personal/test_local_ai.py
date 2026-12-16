@@ -65,8 +65,25 @@ class Routing(unittest.TestCase):
     def test_parent_category(self):
         from replay import report
         stats=report()
-        self.assertEqual((stats['hit'],stats['n']), (5,8))
+        old = report(extended=False, rules=False)
+        self.assertEqual(report(True, False)["hit"], 8)
+        self.assertEqual(report(False, True)["hit"], 5)
+        self.assertEqual((old['hit'], old['n'], old['mrr']), (5, 8, .625))
+        self.assertEqual((stats['hit'], stats['n'], stats['mrr']), (8, 8, 1))
+        self.assertEqual([r["candidates"] for r in stats["rows"] if not r["answerable"]], [0, 0])
         self.assertEqual(next(r['first'] for r in stats['rows'] if r['case']=='dev-sd-aircon-66'),1)
+
+    def test_annex(self):
+        from bunri import search
+        for method in (search, retrieve):
+            for unit in ("리터", "ℓ", "L"):
+                rows = method("종량제 봉투 10"+unit+" 가격", "서대문구")
+                self.assertIn("생활폐기물용 250 | 사업장 생활폐기물용 400", body(rows[0]))
+                self.assertTrue(all("10ℓ" in body(r) for r in rows))
+            self.assertFalse(method("110리터 봉투 가격", "서대문구"))
+        self.assertIn("대로변 배출금지", body(retrieve("대로변 배출 시간", "송파구")[0]))
+        for q in ("단독주택 유리병 색상", "유리병 수거시간", "공동주택 유리병 위치"):
+            self.assertFalse(retrieve(q, "서대문구"))
 
     def test_area_boundary(self):
         from bunri import search

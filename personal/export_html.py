@@ -3,7 +3,7 @@
 """Build a private, standalone HTML copy of the evidence browser."""
 import json
 from pathlib import Path
-from bunri import read, body
+from bunri import corpus, body, price_tags
 from web import page
 
 SCRIPT = r"""
@@ -17,12 +17,22 @@ function find(q,d){
   const words=terms(q);
   const areas=[...words].filter(w=>w.endsWith("m2"));
   const qualifiers=["이상","미만","초과","이하"].filter(k=>words.has(k));
-  function matchesArea(text){
+  const compact=q.replace(/\s/g,"");
+  function matchesScope({body,tags}){
+    if(/\d\.\d+(?:l|리터|m2)/i.test(compact.normalize("NFKC")))return false;
+    if(compact.includes("단독주택")&&compact.includes("색상")&&!body.includes("단독주택"))return false;
+    if(!compact.includes("봉투")||!/가격|얼마|금액|비용/.test(compact))return true;
+    if(!tags.length||compact.includes("음식물")||compact.includes("특수")!==tags.includes("special"))return false;
+    if(compact.includes("사업장"))return tags.includes("business");
+    return !/가정|생활폐기물용/.test(compact)||tags.includes("home");
+  }
+  function matchesConditions(text){
+    if((q.includes("봉투")||text.startsWith("일반규격봉투 가격")) && [...words].some(w=>w.endsWith("l")&&!terms(text).has(w)))return false;
     if(!areas.length || !q.includes("에어컨"))return true;
     const keys=terms((text.split("에어컨 | ")[1]||"").split(" | ")[0]);
     return areas.every(a=>keys.has(a)) && (qualifiers.length?qualifiers.every(k=>keys.has(k)):!keys.has("미만")&&!keys.has("초과"));
   }
-  return docs.filter(row=>row.district===d && matchesArea(row.body)).map(row=>{
+  return docs.filter(row=>row.district===d && matchesScope(row) && matchesConditions(row.body)).map(row=>{
     const b=terms(row.body),t=terms(row.title);
     const score=[...words].reduce((v,k)=>v+(b.has(k)?(/^\d/.test(k)?3:1):0)+(t.has(k)?.25:0),0);
     return {row,score};
@@ -57,10 +67,10 @@ document.querySelectorAll('main>a').forEach(a=>a.addEventListener('click',e=>{
 
 def build():
     items = {}
-    for row in read("candidates"):
+    for row in corpus():
         if not row["source_url"].startswith(("https://www.law.go.kr/", "http://www.law.go.kr/")):
             raise ValueError("unexpected source")
-        items[row["chunk_id"]] = dict(body=body(row), **{k:row[k] for k in
+        items[row["chunk_id"]] = dict(body=body(row), tags=price_tags(body(row)), **{k:row[k] for k in
             ("district","source_location","title","source_url")})
     data=json.dumps([items[k] for k in sorted(items)],ensure_ascii=False).replace("<","\\u003c")
     return page().replace("<footer>",'<section id="hits" aria-live="polite"></section><footer>').replace(

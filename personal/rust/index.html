@@ -1,5 +1,6 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>분리당 · 우리 동네 분리배출</title>
+<meta name="app-version" content="__VERSION__">
+<title>분리당 __VERSION__ · 우리 동네 분리배출</title>
 <style>
 *{box-sizing:border-box}
 :root{--ink:#142f2a;--green:#00634c;--line:#dbe4de}
@@ -9,6 +10,7 @@ header,.brand,.links,.summary,form,summary,.tips,.status{display:flex;align-item
 header,.links,.summary{justify-content:space-between}
 header{height:88px}
 .brand{font-size:25px;font-weight:900;letter-spacing:-.08em;gap:9px}
+.version{display:block;font-size:12px;letter-spacing:0;font-weight:600;color:#38564a;white-space:nowrap}
 .status{gap:8px;font-size:13px;color:#38564a}
 .status:before{content:"";width:8px;height:8px;border-radius:50%;background:#289f6d}
 .intro{position:relative;background:#def3e4;border-radius:28px;overflow:hidden;padding:46px 5% 36px}
@@ -63,7 +65,7 @@ article p{white-space:pre-line;overflow-wrap:anywhere}article strong{color:#0063
 #dev{padding:0 20px 16px}#dev small{display:block}#controls details{margin:10px 0 0;border:none}
 #controls summary{padding:6px 0;font-size:14px}
 </style>
-<header><div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="12" fill="#00634c"/><path d="M8 13h20l-3 15H11z" fill="#daff9f"/><path d="M14 20l3 3 6-7" stroke="#00634c" fill="none" stroke-width="2.5"/><path d="M17 11Q8 12 9 5q8-1 8 6M19 11Q18 4 27 4q0 8-8 7" fill="white"/></svg>분리당</div><div class="status" id="status">검색 준비 중</div></header>
+<header><div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="12" fill="#00634c"/><path d="M8 13h20l-3 15H11z" fill="#daff9f"/><path d="M14 20l3 3 6-7" stroke="#00634c" fill="none" stroke-width="2.5"/><path d="M17 11Q8 12 9 5q8-1 8 6M19 11Q18 4 27 4q0 8-8 7" fill="white"/></svg><span>분리당<small class="version">개발 버전 __VERSION__</small></span></div><div class="status" id="status">검색 준비 중</div></header>
 <main><section class="intro">
 <svg class="art" viewBox="0 0 360 200" aria-hidden="true">
 <circle cx="271" cy="84" r="49" fill="#ffce5a"/>
@@ -90,12 +92,12 @@ article p{white-space:pre-line;overflow-wrap:anywhere}article strong{color:#0063
 <aside><details><summary>개발 평가 기록 <i></i></summary>
 <div class="excerpt"><b>로컬 검색 · 개발 표본 재생</b>
 <p>Hit@5 __HIT__　·　MRR@5 __MRR__</p>
-<small>AI 근거 선택 전 Python 검색 결과입니다. 기존 상위 후보 60건에서 정답 근거가 지정된 질문 8개를 재생했습니다. 일반 검색 화면은 Rust 검색을 사용합니다.</small>
+<small>AI 근거 선택 전 Python 검색 결과입니다. 누락 문항을 보고 자료를 보강한 개발 표본 __COUNT__건에서 정답 근거가 지정된 질문 8개를 재생했습니다. 일반 검색 화면은 Rust 검색을 사용합니다.</small>
 <hr><b>맥 미니 · 별도 가상 질문 실험</b>
 <p>122B Thinking OFF · 기본 3/3 · 중앙값 1.12초
 27B 기본 설정 · 기본 12/12 · 중앙값 24.44초</p>
 <small>2026.12.14–15에 기록한 과거 실험입니다. 표본과 설정이 달라 모델 간 속도를 직접 비교할 수 없습니다. 현재 앱의 응답 속도는 개발자 기록에서 확인하세요.</small></div></details></aside>
-<footer><p>2026.11.26 개발 표본 60건에서 최대 5건을 표시합니다. 최신 기준과 표의 열 제목은 원문을 확인하세요.</p>
+<footer><p>2026년 11월 개발 표본 __COUNT__건에서 최대 5건을 표시합니다. 일부 표는 열 제목을 붙여 재구성했습니다. 최신 기준은 원문을 확인하세요.</p>
 © axfehlerlee · 개인 추가 코드에 한함<br>상업적 이용 금지. 이용하려면 권리자의 사전 허락을 받아야 합니다. 허락 요청: axfehlerlee@gmail.com</footer>
 <script>
 const byId=id=>document.getElementById(id), q=byId('query'),district=byId('district'),hits=byId('hits');

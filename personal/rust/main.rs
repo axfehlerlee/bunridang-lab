@@ -11,6 +11,7 @@ struct Doc(
     &'static str,
     &'static str,
     &'static str,
+    &'static str,
 );
 include!(env!("DATA_RS"));
 
@@ -62,7 +63,39 @@ fn esc(s: &str) -> String {
         .replace('"', "&quot;")
 }
 
-fn matches_area(query: &str, keys: &BTreeSet<String>, text: &str) -> bool {
+fn matches_scope(q: &str, text: &str, tags: &str) -> bool {
+    // Browser input is NFKC normalized. Never use the fractional tail as a size.
+    for (i, _) in q.match_indices('.') {
+        if !q[..i].ends_with(|c: char| c.is_ascii_digit()) {
+            continue;
+        }
+        let fraction = &q[i + 1..];
+        let unit = fraction.trim_start_matches(|c: char| c.is_ascii_digit());
+        if fraction.len() != unit.len() && ["l", "리터", "m2"].iter().any(|u| unit.starts_with(u)) {
+            return false;
+        }
+    }
+    if q.contains("단독주택") && q.contains("색상") && !text.contains("단독주택") {
+        return false;
+    }
+    if !q.contains("봉투") || !["가격", "얼마", "금액", "비용"].iter().any(|k| q.contains(k)) {
+        return true;
+    }
+    if tags.is_empty() || q.contains("음식물") || q.contains("특수") != tags.contains("special") {
+        return false;
+    }
+    if q.contains("사업장") {
+        return tags.contains("business");
+    }
+    !(q.contains("가정") || q.contains("생활폐기물용")) || tags.contains("home")
+}
+
+fn matches_conditions(query: &str, keys: &BTreeSet<String>, text: &str, tokens: &str) -> bool {
+    if query.contains("봉투") || text.starts_with("일반규격봉투 가격") {
+        if keys.iter().any(|k| k.ends_with('l') && !tokens.split_whitespace().any(|t| t == k)) {
+            return false;
+        }
+    }
     let mut areas = keys.iter().filter(|k| k.ends_with("m2")).peekable();
     if !query.contains("에어컨") || areas.peek().is_none() {
         return true;
@@ -91,9 +124,10 @@ fn render(query: &str, songpa: bool) -> String {
         );
     }
     let keys = terms(query);
+    let compact: String = query.to_lowercase().split_whitespace().collect();
     let mut hits: Vec<_> = DOCS
         .iter()
-        .filter(|d| d.1 == district && matches_area(query, &keys, d.3))
+        .filter(|d| d.1 == district && matches_scope(&compact, d.3, d.8) && matches_conditions(query, &keys, d.3, d.6))
         .filter_map(|d| {
             let score: usize =
                 d.6.split_whitespace()
