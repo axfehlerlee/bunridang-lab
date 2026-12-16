@@ -61,7 +61,44 @@ def rank(question, district, candidates):
     return sorted(scored.values(), key=lambda pair: -pair[0])
 
 
+def price_tags(text):
+    """Only priced cells qualify. A dash is not a free or quoted price."""
+    cells = [re.sub(r"\s", "", c) for c in text.split("|")]
+    def amount(value):
+        return bool(re.fullmatch(r"[0-9]+(?:,[0-9]{3})*", value))
+    tags = []
+    if len(cells) == 4 and cells[0] == "일반규격봉투가격(원)":
+        if amount(cells[2].removeprefix("생활폐기물용")):
+            tags.append("home")
+        if amount(cells[3].removeprefix("사업장생활폐기물용")):
+            tags.append("business")
+    elif len(cells) == 4 and cells[0] == "일반규격봉투" and amount(cells[-1]):
+        if cells[1] == "생활폐기물용":
+            tags.append("home")
+        if cells[1] == "사업장용":
+            tags.append("business")
+    elif len(cells) == 3 and cells[0] == "특수규격봉투" and amount(cells[-1]):
+        tags.append("special")
+    return tags
+
+
+def matches_scope(question, text):
+    q = "".join(question.split())
+    if "단독주택" in q and "색상" in q and "단독주택" not in text:
+        return False
+    if "봉투" not in q or not any(k in q for k in ("가격", "얼마", "금액", "비용")):
+        return True
+    tags = price_tags(text)
+    if not tags or "음식물" in q or ("특수" in q) != ("special" in tags):
+        return False
+    if "사업장" in q:
+        return "business" in tags
+    return not ("가정" in q or "생활폐기물용" in q) or "home" in tags
+
+
 def matches_conditions(question, text, *, extended=True):
+    if extended and not matches_scope(question, text):
+        return False
     if extended and ("봉투" in question or text.startswith("일반규격봉투 가격")):
         volumes = {t for t in terms(question) if t.endswith("l")}
         if volumes and not volumes <= terms(text):

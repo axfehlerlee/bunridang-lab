@@ -11,7 +11,7 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-from bunri import DISTRICTS, corpus, body, terms
+from bunri import DISTRICTS, corpus, body, terms, price_tags
 from replay import report
 from app_version import LABEL
 
@@ -26,7 +26,7 @@ def source():
             raise ValueError("untrusted source")
         title, text = row["title"], body(row)
         fields = [row["chunk_id"], district, title, text, row["source_location"],
-                  row["source_url"], " ".join(sorted(terms(text))), " ".join(sorted(terms(title)))]
+                  row["source_url"], " ".join(sorted(terms(text))), " ".join(sorted(terms(title))), " ".join(price_tags(text))]
         rows[fields[0]] = 'Doc(' + ','.join(json.dumps(v, ensure_ascii=False) for v in fields) + ')'
     return 'static DOCS: &[Doc] = &[\n' + ',\n'.join(rows[k] for k in sorted(rows)) + '\n];'
 

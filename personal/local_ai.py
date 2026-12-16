@@ -9,7 +9,7 @@ import time
 import unicodedata
 from collections import Counter
 
-from bunri import DISTRICTS, body, matches_conditions, rank, corpus, terms
+from bunri import DISTRICTS, body, matches_conditions, rank, corpus, terms, price_tags
 
 MODELS = {"122B": ("qwen3.5-122b:iq3-s", "bdb0416eed22"),
           "27B": ("qwen3.8:27b-q8_0", "8f5fb6b71ea0")}
@@ -87,7 +87,10 @@ def retrieve(q, district, *, extended=True, rules=True):
         row_title = re.sub(r"\s","",docs[k]["title"])
         if any(t not in compact and not (t=="대형폐기물" and t in row_title) for t in items) or not needed.issubset(terms(text)):
             continue
-        if any(t in normalized and t not in compact for t in ("깨진","가격","비용","위치","요일","스티커","무료")):
+        required = ("깨진", "위치", "요일", "스티커", "무료")
+        if not (rules and "봉투" in normalized and price_tags(text)):
+            required += ("가격", "비용")
+        if any(t in normalized and t not in compact for t in required):
             continue
         if rules:
             if "요일" in normalized and not re.search(r"[월화수목금토일]요일|매일|[월화수목금토일],[월화수목금토일]", compact):

@@ -7,6 +7,7 @@ from playwright.sync_api import sync_playwright
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from app_version import LABEL
+from challenge import questions
 from bunri import read,search
 
 with sync_playwright() as pw:
@@ -23,6 +24,16 @@ with sync_playwright() as pw:
         assert LABEL in page.title()
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         if len(sys.argv)>2:page.screenshot(path=f"{sys.argv[2]}-{width}.png")
+    for split in (0, 1):
+        for d, q, _ in questions(split):
+            got = page.evaluate("""([d,q]) => {
+                const district = document.querySelector("#district");
+                district.selectedIndex = d === "송파구" ? 1 : 0;
+                document.querySelector("#query").value = q;
+                document.querySelector("#form").requestSubmit();
+                return [...document.querySelectorAll("#hits details")].map(el=>el.dataset.id);
+            }""", [d, q])
+            assert got == [r["chunk_id"] for r in search(q, d)], (q, got)
     for row in read("cases"):
         d,q=row["district"],row["question"]
         page.select_option("#district",label=d)
@@ -57,4 +68,4 @@ with sync_playwright() as pw:
     assert page.locator("#hits details[open]").count()==0
     assert not errors, errors
     browser.close()
-    print("PASS: 10 archived queries, 4 widths, district conflict, injection, empty, chips, details")
+    print("PASS: 100 challenge + 10 archived queries, 4 widths, district conflict, injection, empty, chips, details")

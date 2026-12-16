@@ -47,10 +47,11 @@ def questions(split):
 
 def score(split, search=retrieve, verbose=False):
     ids = [r["chunk_id"] for r in corpus()]
-    hit = first = abstain = 0
+    hit = first = abstain = answerable = unsupported = 0
     for d, q, key in questions(split):
         rows = search(q, d)
         if key:
+            answerable += 1
             matches = [k for k in ids if k.startswith("chunk-" + key)]
             assert len(matches) == 1
             ranked = [r["chunk_id"] for r in rows[:5]]
@@ -58,11 +59,12 @@ def score(split, search=retrieve, verbose=False):
             hit += ok
             first += ranked[:1] == matches
         else:
+            unsupported += 1
             ok = not rows
             abstain += ok
         if verbose and not ok:
             print(d, q)
-    return dict(hit5=hit, hit1=first, answerable=28, abstain=abstain, unsupported=22)
+    return dict(hit5=hit, hit1=first, answerable=answerable, abstain=abstain, unsupported=unsupported)
 
 
 if __name__ == "__main__":
