@@ -64,6 +64,17 @@ fn esc(s: &str) -> String {
 }
 
 fn matches_scope(q: &str, text: &str, tags: &str) -> bool {
+    // Browser input is NFKC normalized. Never use the fractional tail as a size.
+    for (i, _) in q.match_indices('.') {
+        if !q[..i].ends_with(|c: char| c.is_ascii_digit()) {
+            continue;
+        }
+        let fraction = &q[i + 1..];
+        let unit = fraction.trim_start_matches(|c: char| c.is_ascii_digit());
+        if fraction.len() != unit.len() && ["l", "리터", "m2"].iter().any(|u| unit.starts_with(u)) {
+            return false;
+        }
+    }
     if q.contains("단독주택") && q.contains("색상") && !text.contains("단독주택") {
         return false;
     }
@@ -113,7 +124,7 @@ fn render(query: &str, songpa: bool) -> String {
         );
     }
     let keys = terms(query);
-    let compact: String = query.split_whitespace().collect();
+    let compact: String = query.to_lowercase().split_whitespace().collect();
     let mut hits: Vec<_> = DOCS
         .iter()
         .filter(|d| d.1 == district && matches_scope(&compact, d.3, d.8) && matches_conditions(query, &keys, d.3, d.6))

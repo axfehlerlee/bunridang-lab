@@ -22,6 +22,13 @@ def read(name):
 def corpus(extended=True):
     rows = {r["chunk_id"]: r for r in read("candidates")}
     if extended:
+        # Songpa rules, annex 4, table 1 gives the unit only in the header.
+        for row in rows.values():
+            if (row["document_id"] == "songpa-rules:attachment:121237861"
+                    and row["source_location"].startswith("table-1/row[")):
+                size, sep, uses = body(row).partition(" | ")
+                if sep and size.isdecimal():
+                    row["text"] = json.dumps({"text": f"규격봉투 용량 {size}ℓ | 용도 {uses}"})
         annex = json.loads((DATA / "annex.json").read_text(encoding="utf8"))
         rows.update((r["chunk_id"], r) for r in annex["rows"])
     return [rows[k] for k in sorted(rows)]
@@ -78,12 +85,15 @@ def price_tags(text):
         if cells[1] == "사업장용":
             tags.append("business")
     elif len(cells) == 3 and cells[0] == "특수규격봉투" and amount(cells[-1]):
-        tags.append("special")
+        # Songpa classifies special bags as household waste, with one price column.
+        tags.extend(("special", "home"))
     return tags
 
 
 def matches_scope(question, text):
     q = "".join(question.split())
+    if re.search(r"\d\.\d+(?:l|리터|m2)", unicodedata.normalize("NFKC", q).lower()):
+        return False
     if "단독주택" in q and "색상" in q and "단독주택" not in text:
         return False
     if "봉투" not in q or not any(k in q for k in ("가격", "얼마", "금액", "비용")):

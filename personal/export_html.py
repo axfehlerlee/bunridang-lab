@@ -19,6 +19,7 @@ function find(q,d){
   const qualifiers=["이상","미만","초과","이하"].filter(k=>words.has(k));
   const compact=q.replace(/\s/g,"");
   function matchesScope({body,tags}){
+    if(/\d\.\d+(?:l|리터|m2)/i.test(compact.normalize("NFKC")))return false;
     if(compact.includes("단독주택")&&compact.includes("색상")&&!body.includes("단독주택"))return false;
     if(!compact.includes("봉투")||!/가격|얼마|금액|비용/.test(compact))return true;
     if(!tags.length||compact.includes("음식물")||compact.includes("특수")!==tags.includes("special"))return false;

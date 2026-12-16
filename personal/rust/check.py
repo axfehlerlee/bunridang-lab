@@ -34,6 +34,11 @@ with sync_playwright() as pw:
                 return [...document.querySelectorAll("#hits details")].map(el=>el.dataset.id);
             }""", [d, q])
             assert got == [r["chunk_id"] for r in search(q, d)], (q, got)
+    page.select_option("#district", label="송파구")
+    for q, expected in (("가정용 특수규격봉투 20L 가격", "2,040"), ("20L 봉투 용도", "가락시장용")):
+        page.fill("#query", q)
+        page.press("#query", "Enter")
+        assert expected in page.locator("#hits details").first.text_content()
     for row in read("cases"):
         d,q=row["district"],row["question"]
         page.select_option("#district",label=d)
@@ -42,7 +47,7 @@ with sync_playwright() as pw:
         got=page.locator("#hits details").evaluate_all("els=>els.map(el=>el.dataset.id)")
         assert got==[r["chunk_id"] for r in search(q,d)],(q,got)
     page.select_option("#district",label="서대문구")
-    for volume in ("10리터", "10ℓ", "10L", "110L"):
+    for volume in ("10리터", "10ℓ", "10L", "110L", "2.5L", "1.20리터"):
         q = volume + " 종량제 봉투 가격"
         page.fill("#query", q)
         page.press("#query", "Enter")

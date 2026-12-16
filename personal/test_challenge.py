@@ -20,6 +20,19 @@ class Challenge(unittest.TestCase):
                     self.assertEqual(score(split, method), dict(hit5=28, hit1=28, answerable=28,
                                                                abstain=22, unsupported=22))
 
+    def test_songpa_table_headers(self):
+        from bunri import body
+        for method in (search, retrieve):
+            rows = method("가정용 특수규격봉투 20L 가격", "송파구")
+            self.assertIn("2,040", body(rows[0]))
+            rows = method("20L 봉투 용도", "송파구")
+            self.assertIn("가락시장용", body(rows[0]))
+
+    def test_fractional_dimensions(self):
+        for q in ("2.5L 봉투 가격", "종량제봉투 1.20리터", "에어컨 1.66㎡ 이상"):
+            for method in (search, retrieve):
+                self.assertEqual(method(q, "서대문구"), [])
+
     def test_no_model_on_missing_price(self):
         for q, d in [("사업장용 종량제봉투 3L 금액", "서대문구"),
                      ("특수규격봉투 75L 비용", "송파구")]:
