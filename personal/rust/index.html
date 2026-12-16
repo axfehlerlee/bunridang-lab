@@ -1,5 +1,6 @@
 <!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>분리당 · 우리 동네 분리배출</title>
+<meta name="app-version" content="__VERSION__">
+<title>분리당 __VERSION__ · 우리 동네 분리배출</title>
 <style>
 *{box-sizing:border-box}
 :root{--ink:#142f2a;--green:#00634c;--line:#dbe4de}
@@ -9,6 +10,7 @@ header,.brand,.links,.summary,form,summary,.tips,.status{display:flex;align-item
 header,.links,.summary{justify-content:space-between}
 header{height:88px}
 .brand{font-size:25px;font-weight:900;letter-spacing:-.08em;gap:9px}
+.version{display:block;font-size:12px;letter-spacing:0;font-weight:600;color:#38564a;white-space:nowrap}
 .status{gap:8px;font-size:13px;color:#38564a}
 .status:before{content:"";width:8px;height:8px;border-radius:50%;background:#289f6d}
 .intro{position:relative;background:#def3e4;border-radius:28px;overflow:hidden;padding:46px 5% 36px}
@@ -63,7 +65,7 @@ article p{white-space:pre-line;overflow-wrap:anywhere}article strong{color:#0063
 #dev{padding:0 20px 16px}#dev small{display:block}#controls details{margin:10px 0 0;border:none}
 #controls summary{padding:6px 0;font-size:14px}
 </style>
-<header><div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="12" fill="#00634c"/><path d="M8 13h20l-3 15H11z" fill="#daff9f"/><path d="M14 20l3 3 6-7" stroke="#00634c" fill="none" stroke-width="2.5"/><path d="M17 11Q8 12 9 5q8-1 8 6M19 11Q18 4 27 4q0 8-8 7" fill="white"/></svg>분리당</div><div class="status" id="status">검색 준비 중</div></header>
+<header><div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="12" fill="#00634c"/><path d="M8 13h20l-3 15H11z" fill="#daff9f"/><path d="M14 20l3 3 6-7" stroke="#00634c" fill="none" stroke-width="2.5"/><path d="M17 11Q8 12 9 5q8-1 8 6M19 11Q18 4 27 4q0 8-8 7" fill="white"/></svg><span>분리당<small class="version">개발 버전 __VERSION__</small></span></div><div class="status" id="status">검색 준비 중</div></header>
 <main><section class="intro">
 <svg class="art" viewBox="0 0 360 200" aria-hidden="true">
 <circle cx="271" cy="84" r="49" fill="#ffce5a"/>

@@ -9,6 +9,7 @@ import zipfile
 from pathlib import Path
 
 from bunri import read
+from app_version import VERSION, BUILD, LABEL
 
 HERE=Path(__file__).resolve().parent
 NOTICE="\n".join((HERE/"EXECUTE.md").read_text(encoding="utf8").splitlines()[:2])
@@ -17,11 +18,13 @@ RES=ROOT+"Resources/"
 
 
 def package(html,output):
+    if f'<meta name="app-version" content="{LABEL}">' not in Path(html).read_text(encoding="utf8"):
+        raise ValueError(f"개발 버전 {LABEL}에 맞는 HTML을 다시 빌드하세요.")
     with zipfile.ZipFile(output,"x",zipfile.ZIP_DEFLATED) as z:
         z.comment=NOTICE.encode()
         z.writestr(ROOT+"Info.plist",plistlib.dumps(dict(CFBundleName="분리당",
-            CFBundleIdentifier="local.axfehlerlee.bunridang",CFBundleVersion="1",
-            CFBundleShortVersionString="0.1",CFBundlePackageType="APPL",
+            CFBundleIdentifier="local.axfehlerlee.bunridang",CFBundleVersion=BUILD,
+            CFBundleShortVersionString=VERSION,CFBundlePackageType="APPL",
             CFBundleExecutable="Bunridang",NSHumanReadableCopyright=NOTICE)))
         launch=zipfile.ZipInfo(ROOT+"MacOS/Bunridang")
         launch.create_system=3
@@ -46,7 +49,7 @@ exit 1
         for item in {r['chunk_id']:r for r in read("candidates")}.values():
             writer.writerow(item)
         z.writestr(RES+"personal/fixtures/candidates.csv",buf.getvalue())
-        z.writestr("README.txt",NOTICE+"\n\n분리당 개인용 미서명 시험판. macOS Python 3.9 이상이 필요합니다.\nBunridang.app을 열면 브라우저에서 로컬 검색 화면이 열립니다. 종료 시 ‘이 앱 종료’를 누르세요.\n지역과 모델을 선택하고 로컬 AI로 확인을 누를 때만 추론을 요청합니다. 공유 모델 사용 중에는 AI 버튼을 누르지 마세요.\n같은 모델의 다른 요청 여부는 확인할 수 없습니다. 보안 정책이 실행을 차단하면 오프라인 HTML을 사용하세요.\n")
+        z.writestr("README.txt",NOTICE+f"\n\n분리당 개발 버전 {LABEL} · 개인용 미서명 시험판. macOS Python 3.9 이상이 필요합니다.\nBunridang.app을 열면 브라우저에서 로컬 검색 화면이 열립니다. 종료 시 ‘이 앱 종료’를 누르세요.\n지역과 모델을 선택하고 로컬 AI로 확인을 누를 때만 추론을 요청합니다. 공유 모델 사용 중에는 AI 버튼을 누르지 마세요.\n같은 모델의 다른 요청 여부는 확인할 수 없습니다. 보안 정책이 실행을 차단하면 오프라인 HTML을 사용하세요.\n")
         z.write(html,"분리당-오프라인.html")
 
 

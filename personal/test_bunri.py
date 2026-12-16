@@ -43,3 +43,26 @@ class Personal(unittest.TestCase):
             self.assertEqual(sum(bool(x) for x in ranks.values()),n)
         with self.assertRaises(ValueError):
             measure(cases,args[1],[], 'A')
+
+class DevelopmentVersion(unittest.TestCase):
+    def test_package_version(self):
+        import plistlib
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from zipfile import ZipFile
+        from app_version import BUILD, LABEL, VERSION
+        from package_mac import package, ROOT
+        self.assertIn("개발 버전 " + LABEL, page())
+        with TemporaryDirectory() as tmp:
+            html = Path(tmp) / "index.html"
+            output = Path(tmp) / "app.zip"
+            html.write_text('<meta name="app-version" content="old">')
+            with self.assertRaises(ValueError):
+                package(html, output)
+            html.write_text(f'<meta name="app-version" content="{LABEL}">')
+            package(html, output)
+            with ZipFile(output) as bundle:
+                info = plistlib.loads(bundle.read(ROOT + "Info.plist"))
+                self.assertEqual(info["CFBundleVersion"], BUILD)
+                self.assertEqual(info["CFBundleShortVersionString"], VERSION)
+                self.assertIn(LABEL, bundle.read("README.txt").decode())

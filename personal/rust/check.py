@@ -6,6 +6,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from app_version import LABEL
 from bunri import read,search
 
 with sync_playwright() as pw:
@@ -17,6 +18,9 @@ with sync_playwright() as pw:
     page.wait_for_selector("#hits details",timeout=4000)
     for width in (1280,800,390,320):
         page.set_viewport_size({"width":width,"height":900})
+        assert page.locator(".version").is_visible()
+        assert page.inner_text(".version") == f"개발 버전 {LABEL}"
+        assert LABEL in page.title()
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         if len(sys.argv)>2:page.screenshot(path=f"{sys.argv[2]}-{width}.png")
     for row in read("cases"):

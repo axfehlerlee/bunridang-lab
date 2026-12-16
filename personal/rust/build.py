@@ -13,6 +13,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from bunri import DISTRICTS, corpus, body, terms
 from replay import report
+from app_version import LABEL
 
 
 def source():
@@ -41,6 +42,7 @@ def build(path):
                         "-o",str(wasm)],env=dict(os.environ, DATA_RS=str(data)),check=True)
         html = (HERE / "index.html").read_text(encoding="utf8")
         html = html.replace("__ASSIST__", (HERE / "assist.js").read_text(encoding="utf8"))
+        html = html.replace("__VERSION__", LABEL)
         stats = report()
         html = html.replace("__COUNT__", str(len(corpus())))
         html = html.replace("__HIT__","{hit}/{n}".format(**stats)).replace("__MRR__", str(round(stats["mrr"],4)))
