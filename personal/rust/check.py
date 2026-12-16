@@ -27,6 +27,11 @@ with sync_playwright() as pw:
         got=page.locator("#hits details").evaluate_all("els=>els.map(el=>el.dataset.id)")
         assert got==[r["chunk_id"] for r in search(q,d)],(q,got)
     page.select_option("#district",label="서대문구")
+    for suffix in ("이상", "미만"):
+        page.fill("#query","에어컨 66 ㎡형 "+suffix)
+        page.press("#query","Enter")
+        assert page.locator("#hits details").count()==1
+        assert suffix in page.inner_text("#hits")
     page.fill("#query","송파구 신문지")
     page.press("#query","Enter")
     assert "맞춰" in page.inner_text("#hits")

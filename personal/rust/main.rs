@@ -28,14 +28,14 @@ fn terms(query: &str) -> BTreeSet<String> {
             while iter.peek().is_some_and(char::is_ascii_digit) {
                 n.push(iter.next().unwrap());
             }
+            while iter.peek().is_some_and(|x| x.is_whitespace()) {
+                iter.next();
+            }
             if iter.clone().take(2).eq("m2".chars()) {
                 n.push_str("m2");
                 iter.next();
                 iter.next();
             } else {
-                while iter.peek().is_some_and(|x| x.is_whitespace()) {
-                    iter.next();
-                }
                 if iter.peek() == Some(&'l') {
                     n.push('l');
                     iter.next();
@@ -62,6 +62,23 @@ fn esc(s: &str) -> String {
         .replace('"', "&quot;")
 }
 
+fn matches_area(query: &str, keys: &BTreeSet<String>, text: &str) -> bool {
+    let mut areas = keys.iter().filter(|k| k.ends_with("m2")).peekable();
+    if !query.contains("에어컨") || areas.peek().is_none() {
+        return true;
+    }
+    let Some((_, tail)) = text.split_once("에어컨 | ") else { return false };
+    let condition = tail.split(" | ").next().unwrap_or("").replace('㎡', "m2");
+    let row = terms(&condition);
+    let mut qualifiers = ["이상", "미만", "초과", "이하"]
+        .into_iter().filter(|k| keys.contains(*k)).peekable();
+    areas.all(|a| row.contains(a)) && if qualifiers.peek().is_some() {
+        qualifiers.all(|k| row.contains(k))
+    } else {
+        !row.contains("미만") && !row.contains("초과")
+    }
+}
+
 fn render(query: &str, songpa: bool) -> String {
     let (district, other) = if songpa {
         ("송파구", "서대문구")
@@ -76,7 +93,7 @@ fn render(query: &str, songpa: bool) -> String {
     let keys = terms(query);
     let mut hits: Vec<_> = DOCS
         .iter()
-        .filter(|d| d.1 == district)
+        .filter(|d| d.1 == district && matches_area(query, &keys, d.3))
         .filter_map(|d| {
             let score: usize =
                 d.6.split_whitespace()

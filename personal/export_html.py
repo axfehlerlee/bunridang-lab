@@ -9,13 +9,20 @@ from web import page
 SCRIPT = r"""
 const form=document.querySelector("form"), box=document.getElementById("hits");
 function terms(t){
-  const s=t.normalize('NFKC').toLowerCase().replace(/송파구|서대문구/g,'').replace(/(\d+)\s*(리터|ℓ|l)/g,'$1l');
+  const s=t.normalize('NFKC').toLowerCase().replace(/(\d)\s+m2/g,'$1m2').replace(/송파구|서대문구/g,'').replace(/(\d+)\s*(리터|ℓ|l)/g,'$1l');
   return new Set([...Array.from(s.matchAll(/(?=([가-힣]{2}))/g),m=>m[1]),...s.matchAll(/\d+(?:m2|l)?/g)].map(x=>typeof x==='string'?x:x[0]));
 }
 function find(q,d){
   if(['서대문구','송파구'].some(x=>x!==d && q.includes(x)))return [];
   const words=terms(q);
-  return docs.filter(row=>row.district===d).map(row=>{
+  const areas=[...words].filter(w=>w.endsWith("m2"));
+  const qualifiers=["이상","미만","초과","이하"].filter(k=>words.has(k));
+  function matchesArea(text){
+    if(!areas.length || !q.includes("에어컨"))return true;
+    const keys=terms((text.split("에어컨 | ")[1]||"").split(" | ")[0]);
+    return areas.every(a=>keys.has(a)) && (qualifiers.length?qualifiers.every(k=>keys.has(k)):!keys.has("미만")&&!keys.has("초과"));
+  }
+  return docs.filter(row=>row.district===d && matchesArea(row.body)).map(row=>{
     const b=terms(row.body),t=terms(row.title);
     const score=[...words].reduce((v,k)=>v+(b.has(k)?(/^\d/.test(k)?3:1):0)+(t.has(k)?.25:0),0);
     return {row,score};

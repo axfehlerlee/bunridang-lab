@@ -9,7 +9,7 @@ import time
 import unicodedata
 from collections import Counter
 
-from bunri import DISTRICTS, body, rank, read, terms
+from bunri import DISTRICTS, body, matches_area, rank, read, terms
 
 MODELS = {"122B": ("qwen3.5-122b:iq3-s", "bdb0416eed22"),
           "27B": ("qwen3.8:27b-q8_0", "8f5fb6b71ea0")}
@@ -79,6 +79,8 @@ def retrieve(q, district):
     rows=[]
     for k,_ in fusion.most_common():
         text = body(docs[k])
+        if not matches_area(normalized, text):
+            continue
         compact = re.sub(r"\s","",text)
         row_title = re.sub(r"\s","",docs[k]["title"])
         if any(t not in compact and not (t=="대형폐기물" and t in row_title) for t in items) or not needed.issubset(terms(text)):
@@ -144,7 +146,7 @@ def select(q,district,label,api=ollama):
             if stop!="stop" or not text or msg.get("tool_calls"):
                 return finish("invalid_output")
             try:
-                obj=json.loads(text)
+                obj=json.loads(text, object_pairs_hook=lambda pairs: dict(pairs) if len(pairs)==1 else None)
             except ValueError:
                 return finish("invalid_output")
             if type(obj)!=dict or set(obj)!={"id"} or type(obj["id"])!=int:

@@ -67,3 +67,17 @@ class Routing(unittest.TestCase):
         stats=report()
         self.assertEqual((stats['hit'],stats['n']), (5,8))
         self.assertEqual(next(r['first'] for r in stats['rows'] if r['case']=='dev-sd-aircon-66'),1)
+
+    def test_area_boundary(self):
+        from bunri import search
+        for query, expected in (("66㎡형 에어컨", "이상"), ("66 ㎡형 이상 에어컨", "이상"),
+                                ("66㎡형 미만 에어컨", "미만")):
+            for method in (search, retrieve):
+                rows = method(query, "서대문구")
+                self.assertEqual(len(rows), 1)
+                self.assertIn(expected, body(rows[0]))
+        self.assertEqual(retrieve("1㎡ 에어컨", "서대문구"), [])
+
+    def test_duplicate_id_is_invalid(self):
+        result = select("에어컨", "서대문구", "122B", Fake('{"id":-1,"id":0}'))
+        self.assertEqual(result["reason"], "invalid_output")

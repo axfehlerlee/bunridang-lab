@@ -29,6 +29,7 @@ def body(row):
 
 def terms(text):
     text = unicodedata.normalize("NFKC", text).lower()
+    text = re.sub(r"(\d)\s+m2", r"\1m2", text)
     text = re.sub(r"(송파구|서대문구)", "", text)
     text = re.sub(r"(\d+)\s*(리터|ℓ|l)", r"\1l", text)
     return set(re.findall(r"(?=([가-힣]{2}))", text)) | set(re.findall(r"\d+(?:m2|l)?", text))
@@ -52,10 +53,24 @@ def rank(question, district, candidates):
     return sorted(scored.values(), key=lambda pair: -pair[0])
 
 
+def matches_area(question, text):
+    # The same table row can hold fees for two independent items.
+    if "에어컨" not in question:
+        return True
+    query = terms(question)
+    areas = {token for token in query if token.endswith("m2")}
+    if not areas:
+        return True
+    condition = text.partition("에어컨 | ")[2].partition(" | ")[0]
+    keys = terms(condition)
+    qualifiers = query & {"이상", "미만", "초과", "이하"}
+    return areas <= keys and (qualifiers <= keys if qualifiers else not (keys & {"미만", "초과"}))
+
+
 def search(question, district):
     # Never use evaluation labels or saved answers for retrieval.
     candidates = sorted(read("candidates"), key=lambda r: r["chunk_id"])
-    return [row for score, row in rank(question, district, candidates) if score > 0][:5]
+    return [row for score, row in rank(question, district, candidates) if score > 0 and matches_area(question, body(row))][:5]
 
 
 def measure(cases, runs, candidates, variant, rerank=False):
