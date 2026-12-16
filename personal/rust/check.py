@@ -27,6 +27,12 @@ with sync_playwright() as pw:
         got=page.locator("#hits details").evaluate_all("els=>els.map(el=>el.dataset.id)")
         assert got==[r["chunk_id"] for r in search(q,d)],(q,got)
     page.select_option("#district",label="서대문구")
+    for volume in ("10리터", "10ℓ", "10L", "110L"):
+        q = volume + " 종량제 봉투 가격"
+        page.fill("#query", q)
+        page.press("#query", "Enter")
+        got = page.locator("#hits details").evaluate_all("els=>els.map(el=>el.dataset.id)")
+        assert got == [r["chunk_id"] for r in search(q, "서대문구")], (q, got)
     for suffix in ("이상", "미만"):
         page.fill("#query","에어컨 66 ㎡형 "+suffix)
         page.press("#query","Enter")

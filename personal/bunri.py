@@ -19,6 +19,14 @@ def read(name):
         return list(csv.DictReader(file))
 
 
+def corpus(extended=True):
+    rows = {r["chunk_id"]: r for r in read("candidates")}
+    if extended:
+        annex = json.loads((DATA / "annex.json").read_text(encoding="utf8"))
+        rows.update((r["chunk_id"], r) for r in annex["rows"])
+    return [rows[k] for k in sorted(rows)]
+
+
 def body(row):
     item = json.loads(row["text"])
     if "text" in item:
@@ -53,7 +61,11 @@ def rank(question, district, candidates):
     return sorted(scored.values(), key=lambda pair: -pair[0])
 
 
-def matches_area(question, text):
+def matches_conditions(question, text, *, extended=True):
+    if extended and ("봉투" in question or text.startswith("일반규격봉투 가격")):
+        volumes = {t for t in terms(question) if t.endswith("l")}
+        if volumes and not volumes <= terms(text):
+            return False
     # The same table row can hold fees for two independent items.
     if "에어컨" not in question:
         return True
@@ -69,8 +81,8 @@ def matches_area(question, text):
 
 def search(question, district):
     # Never use evaluation labels or saved answers for retrieval.
-    candidates = sorted(read("candidates"), key=lambda r: r["chunk_id"])
-    return [row for score, row in rank(question, district, candidates) if score > 0 and matches_area(question, body(row))][:5]
+    candidates = corpus()
+    return [row for score, row in rank(question, district, candidates) if score > 0 and matches_conditions(question, body(row))][:5]
 
 
 def measure(cases, runs, candidates, variant, rerank=False):

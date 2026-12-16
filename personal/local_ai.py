@@ -9,7 +9,7 @@ import time
 import unicodedata
 from collections import Counter
 
-from bunri import DISTRICTS, body, matches_area, rank, read, terms
+from bunri import DISTRICTS, body, matches_conditions, rank, corpus, terms
 
 MODELS = {"122B": ("qwen3.5-122b:iq3-s", "bdb0416eed22"),
           "27B": ("qwen3.8:27b-q8_0", "8f5fb6b71ea0")}
@@ -49,12 +49,14 @@ def preflight(label, api):
     return model
 
 
-def retrieve(q, district):
+def retrieve(q, district, *, extended=True, rules=True):
     """Fuse original lexical ranks with normalized BM25 over character bigrams."""
     normalized = unicodedata.normalize("NFKC", q)
     for key, value in ALIASES.items():
         normalized = normalized.replace(key, value)
-    docs = {r["chunk_id"]:r for r in read("candidates")
+    if rules:
+        normalized = normalized.replace("종량제 봉투", "규격봉투")
+    docs = {r["chunk_id"]:r for r in corpus(extended)
             if r["district"]==district and r["document_id"].startswith(DISTRICTS[district])}
     docs = dict(sorted(docs.items()))
     original = [r["chunk_id"] for score,r in rank(q,district,docs.values()) if score>0]
@@ -79,7 +81,7 @@ def retrieve(q, district):
     rows=[]
     for k,_ in fusion.most_common():
         text = body(docs[k])
-        if not matches_area(normalized, text):
+        if not matches_conditions(normalized, text, extended=rules):
             continue
         compact = re.sub(r"\s","",text)
         row_title = re.sub(r"\s","",docs[k]["title"])
@@ -87,6 +89,15 @@ def retrieve(q, district):
             continue
         if any(t in normalized and t not in compact for t in ("깨진","가격","비용","위치","요일","스티커","무료")):
             continue
+        if rules:
+            if "요일" in normalized and not re.search(r"[월화수목금토일]요일|매일|[월화수목금토일],[월화수목금토일]", compact):
+                continue
+            if "대로변" in normalized and "대로변" not in compact:
+                continue
+            if "품목별색상" in compact and any(t in normalized for t in ("단독주택", "수거일", "수거시간")):
+                continue
+            if text.startswith("일반규격봉투 가격") and any(t in normalized for t in ("특수", "음식물")):
+                continue
         if not terms(normalized).intersection(terms(text)):
             continue
         rows.append(docs[k])

@@ -6,10 +6,10 @@ from bunri import read
 from local_ai import retrieve
 
 
-def replay():
+def replay(extended=True, rules=True):
     result=[]
     for c in read('cases'):
-        candidates=retrieve(c['question'], c['district'])
+        candidates=retrieve(c['question'], c['district'], extended=extended, rules=rules)
         gold=json.loads(c['allowed_chunk_ids_json'])
         first=next((i for i,r in enumerate(candidates,1) if r['chunk_id'] in gold),None)
         result.append(dict(case=c['case_id'],answerable=c['expected_status']=='answered',
@@ -17,8 +17,8 @@ def replay():
     return result
 
 
-def report():
-    rows=replay()
+def report(extended=True, rules=True):
+    rows=replay(extended, rules)
     eligible=[r for r in rows if r['answerable']]
     hit=sum(bool(r['first']) for r in eligible)
     mrr=sum(1/r['first'] for r in eligible if r['first'])/len(eligible)
@@ -26,4 +26,5 @@ def report():
 
 
 if __name__=="__main__":
-    print(json.dumps(report(),indent=2))
+    print(json.dumps(dict(baseline=report(False, False), data_only=report(True, False),
+                          rules_only=report(False, True), current=report()), indent=2))

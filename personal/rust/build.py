@@ -11,13 +11,13 @@ import tempfile
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-from bunri import DISTRICTS, read, body, terms
+from bunri import DISTRICTS, corpus, body, terms
 from replay import report
 
 
 def source():
     rows = {}
-    for row in read("candidates"):
+    for row in corpus():
         district = row["district"]
         if not row["document_id"].startswith(DISTRICTS[district]):
             raise ValueError("district mismatch")
@@ -42,6 +42,7 @@ def build(path):
         html = (HERE / "index.html").read_text(encoding="utf8")
         html = html.replace("__ASSIST__", (HERE / "assist.js").read_text(encoding="utf8"))
         stats = report()
+        html = html.replace("__COUNT__", str(len(corpus())))
         html = html.replace("__HIT__","{hit}/{n}".format(**stats)).replace("__MRR__", str(round(stats["mrr"],4)))
         with path.open("x",encoding="utf8") as out:
             out.write(html.replace("__WASM__",base64.b64encode(wasm.read_bytes()).decode()))

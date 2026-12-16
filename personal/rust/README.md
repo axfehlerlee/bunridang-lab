@@ -13,4 +13,4 @@ python3 personal/rust/build.py bunridang-rust.html
 python3 personal/rust/check.py bunridang-rust.html
 ```
 
-검증에는 Playwright와 /usr/bin/chromium이 필요하다. 네트워크를 차단한 상태에서 HTML 문자열을 로드해 Python 결과와 문서 ID 순위를 대조한다. 브라우저 관리 정책으로 file URL 직접 열기는 검증하지 못했다. 60개 조례 발췌 표본에 한정하며 모델 추론과 운영 데이터는 사용하지 않는다. 상단 표시는 개인 추가 코드에 적용된다.
+검증에는 Playwright와 /usr/bin/chromium이 필요하다. 네트워크를 차단한 상태에서 HTML 문자열을 로드해 Python 결과와 문서 ID 순위를 대조한다. 브라우저 관리 정책으로 file URL 직접 열기는 검증하지 못했다. 71개 조례 발췌 표본에 한정하며 모델 추론과 운영 데이터는 사용하지 않는다. 상단 표시는 개인 추가 코드에 적용된다.

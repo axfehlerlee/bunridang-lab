@@ -3,7 +3,7 @@
 """Build a private, standalone HTML copy of the evidence browser."""
 import json
 from pathlib import Path
-from bunri import read, body
+from bunri import corpus, body
 from web import page
 
 SCRIPT = r"""
@@ -17,12 +17,13 @@ function find(q,d){
   const words=terms(q);
   const areas=[...words].filter(w=>w.endsWith("m2"));
   const qualifiers=["이상","미만","초과","이하"].filter(k=>words.has(k));
-  function matchesArea(text){
+  function matchesConditions(text){
+    if((q.includes("봉투")||text.startsWith("일반규격봉투 가격")) && [...words].some(w=>w.endsWith("l")&&!terms(text).has(w)))return false;
     if(!areas.length || !q.includes("에어컨"))return true;
     const keys=terms((text.split("에어컨 | ")[1]||"").split(" | ")[0]);
     return areas.every(a=>keys.has(a)) && (qualifiers.length?qualifiers.every(k=>keys.has(k)):!keys.has("미만")&&!keys.has("초과"));
   }
-  return docs.filter(row=>row.district===d && matchesArea(row.body)).map(row=>{
+  return docs.filter(row=>row.district===d && matchesConditions(row.body)).map(row=>{
     const b=terms(row.body),t=terms(row.title);
     const score=[...words].reduce((v,k)=>v+(b.has(k)?(/^\d/.test(k)?3:1):0)+(t.has(k)?.25:0),0);
     return {row,score};
@@ -57,7 +58,7 @@ document.querySelectorAll('main>a').forEach(a=>a.addEventListener('click',e=>{
 
 def build():
     items = {}
-    for row in read("candidates"):
+    for row in corpus():
         if not row["source_url"].startswith(("https://www.law.go.kr/", "http://www.law.go.kr/")):
             raise ValueError("unexpected source")
         items[row["chunk_id"]] = dict(body=body(row), **{k:row[k] for k in

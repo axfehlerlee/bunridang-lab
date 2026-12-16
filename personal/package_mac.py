@@ -38,6 +38,7 @@ exit 1
         for file in ("serve.py","local_ai.py","bunri.py"):
             z.write(HERE/file, RES+'personal/'+file)
         z.write(html, RES+"personal/bunridang.html")
+        z.write(HERE/"fixtures/annex.json", RES+"personal/fixtures/annex.json")
         fields=['district','document_id','title','text','chunk_id','source_url','source_location']
         buf=io.StringIO()
         writer=csv.DictWriter(buf,fieldnames=fields,extrasaction="ignore")

@@ -5,7 +5,7 @@ from html import escape
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qs, urlsplit
 
-from bunri import DISTRICTS, body, search
+from bunri import DISTRICTS, body, corpus, search
 
 
 def page(query="", district="서대문구"):
@@ -36,7 +36,7 @@ def page(query="", district="서대문구"):
     a{{color:#09604b}}footer{{margin-top:36px}}
     </style><main><small>분리당　/　개인 연구실　·　2026.11.26 개발 표본</small>
     <h1>우리 동네 분리배출 근거 찾기</h1>
-    두 구의 저장된 검색 후보 60건에서 관련 조문과 표를 찾습니다.
+    두 구의 저장된 검색 후보 {len(corpus())}건에서 관련 조문과 표를 찾습니다.
     <form><select name="district" aria-label="지역">{options}</select>
     <input name="q" aria-label="검색어" required maxlength="160" value="{escape(query)}" placeholder="예: 신문지, 종량제 봉투">
     <button>검색</button></form>

@@ -62,7 +62,12 @@ fn esc(s: &str) -> String {
         .replace('"', "&quot;")
 }
 
-fn matches_area(query: &str, keys: &BTreeSet<String>, text: &str) -> bool {
+fn matches_conditions(query: &str, keys: &BTreeSet<String>, text: &str, tokens: &str) -> bool {
+    if query.contains("봉투") || text.starts_with("일반규격봉투 가격") {
+        if keys.iter().any(|k| k.ends_with('l') && !tokens.split_whitespace().any(|t| t == k)) {
+            return false;
+        }
+    }
     let mut areas = keys.iter().filter(|k| k.ends_with("m2")).peekable();
     if !query.contains("에어컨") || areas.peek().is_none() {
         return true;
@@ -93,7 +98,7 @@ fn render(query: &str, songpa: bool) -> String {
     let keys = terms(query);
     let mut hits: Vec<_> = DOCS
         .iter()
-        .filter(|d| d.1 == district && matches_area(query, &keys, d.3))
+        .filter(|d| d.1 == district && matches_conditions(query, &keys, d.3, d.6))
         .filter_map(|d| {
             let score: usize =
                 d.6.split_whitespace()
