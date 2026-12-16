@@ -1,0 +1,129 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>분리당 · 우리 동네 분리배출</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#142f2a;--green:#00634c;--line:#dbe4de}
+body{margin:0;background:#f8faf6;color:var(--ink);font:16px/1.6 "Pretendard","Apple SD Gothic Neo","Noto Sans CJK KR",sans-serif;letter-spacing:-.035em;word-break:keep-all}
+main,header,footer{width:min(1000px,92%);margin:auto}
+header,.brand,.links,.summary,form,summary,.tips,.status{display:flex;align-items:center}
+header,.links,.summary{justify-content:space-between}
+header{height:88px}
+.brand{font-size:25px;font-weight:900;letter-spacing:-.08em;gap:9px}
+.status{gap:8px;font-size:13px;color:#38564a}
+.status:before{content:"";width:8px;height:8px;border-radius:50%;background:#289f6d}
+.intro{position:relative;background:#def3e4;border-radius:28px;overflow:hidden;padding:46px 5% 36px}
+.art{position:absolute;right:1%;top:0;width:38%;max-width:360px}
+h1{position:relative;font-size:clamp(30px,4.15vw,48px);margin:0;letter-spacing:-.07em;line-height:1.22}
+.lead{position:relative;margin:13px 0 34px;color:#385e50}
+form{position:relative;border-radius:17px;background:white;box-shadow:0 6px 20px #19533310;padding:8px;gap:6px}
+button,select,input{color:inherit;background:none;border:0;font:inherit;letter-spacing:inherit}
+button,select,summary{cursor:pointer}
+select{font-weight:700;margin:0 12px;padding:8px 8px 8px 0}
+input{width:100%;min-width:0;flex:1;padding:6px 18px;border-left:1px solid var(--line);font-size:18px}
+:focus-visible{outline:3px solid #c07217;outline-offset:2px}
+.go{background:var(--green);color:white;font-weight:700;border-radius:12px;padding:13px 28px;display:flex;align-items:center;gap:9px}
+.go:hover{background:#064432}
+.tips{gap:8px;flex-wrap:wrap;font-size:14px;margin-top:18px}
+.tips span{color:#406255;margin-right:5px}
+.tips button{background:#ffffffa8;padding:5px 14px;border-radius:25px}
+.tips button:hover{background:white}
+#hits{margin:34px auto 18px}
+.summary{margin-bottom:16px}
+h2{margin:0;font-size:22px}
+em{font-style:normal;color:var(--green);margin-left:4px}
+.summary span,small,footer{color:#51695f;font-size:13px}
+details,.empty{background:white;border:1px solid var(--line);border-radius:19px;margin-bottom:13px}
+summary{gap:16px;font-size:18px;font-weight:700;padding:23px 28px;list-style:none}
+summary::-webkit-details-marker{display:none}
+.num{color:var(--green);background:#e3f5eb;border-radius:10px;min-width:38px;text-align:center;font-size:14px;line-height:38px;letter-spacing:0}
+i{border:solid var(--green);border-width:0 2px 2px 0;transform:rotate(45deg);min-width:10px;height:10px;margin:0 5px 0 auto}
+[open] i{transform:rotate(225deg)}
+.excerpt{margin:0 28px 22px 82px}
+.excerpt p{white-space:pre-line;overflow-wrap:anywhere;margin:0;line-height:1.85;color:#324f44}
+mark{background:#fff0a5;color:inherit;border-radius:4px}
+.links{margin-top:22px;padding-top:16px;border-top:1px solid #e7eee8;gap:10px;flex-wrap:wrap}
+a{font-weight:700;color:var(--green);text-decoration:none;font-size:14px}
+a:hover{text-decoration:underline}
+.empty{padding:40px;text-align:center}
+footer{padding:0 0 30px}footer p{padding:14px 0;border-bottom:1px solid var(--line)}
+@media(min-width:761px) and (max-width:960px){.art{width:32%;top:20px}.lead{font-size:15px}}
+@media(max-width:760px){
+header{height:70px}.intro{padding:30px 5% 22px}.art{width:160px;top:3px;right:-20px}
+h1{width:64%;font-size:31px}.lead{margin:12px 0 18px;font-size:14px;max-width:90%}
+form{padding:6px;gap:0}input{font-size:16px;padding:6px 9px}select{font-size:14px;margin:0 6px;padding:5px 0}
+.go{padding:12px}.go span,.tips span{display:none}.tips button{padding:5px 9px;font-size:13px}
+summary{font-size:16px;padding:18px;gap:12px}.excerpt{margin:0 18px 18px}.excerpt p{font-size:15px}#hits{margin-top:24px}.empty{padding:26px 12px}}
+@media(max-width:400px){.art{width:135px;top:16px}h1{font-size:27px}.status{font-size:12px}}
+
+#controls,article{margin:16px 0;padding:18px 22px;background:white;border-radius:18px;border:1px solid var(--line)}
+.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.actions button{margin-left:auto;background:#185244;color:white;padding:9px 16px;border-radius:10px}
+.actions select{margin:0}.actions button:disabled{opacity:.5}
+article p{white-space:pre-line;overflow-wrap:anywhere}article strong{color:#00634c;overflow-wrap:anywhere}
+#dev{padding:0 20px 16px}#dev small{display:block}#controls details{margin:10px 0 0;border:none}
+#controls summary{padding:6px 0;font-size:14px}
+</style>
+<header><div class="brand"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="12" fill="#00634c"/><path d="M8 13h20l-3 15H11z" fill="#daff9f"/><path d="M14 20l3 3 6-7" stroke="#00634c" fill="none" stroke-width="2.5"/><path d="M17 11Q8 12 9 5q8-1 8 6M19 11Q18 4 27 4q0 8-8 7" fill="white"/></svg>분리당</div><div class="status" id="status">검색 준비 중</div></header>
+<main><section class="intro">
+<svg class="art" viewBox="0 0 360 200" aria-hidden="true">
+<circle cx="271" cy="84" r="49" fill="#ffce5a"/>
+<path fill="#a7ddc2" d="M3 198v-72h33v-24h47v51h36V75h56v112h83v-69h27v-18h45v24h30v74"/>
+<path stroke="#def3e4" stroke-width="5" stroke-dasharray="7 8" d="M49 116v43m12-43v43m12-43v43m227-43v43m13-43v43"/>
+<g stroke="#144a3d" stroke-width="3" stroke-linejoin="round">
+<g transform="rotate(-17 145 145)"><rect x="102" y="48" width="78" height="120" rx="4" fill="#fffef2"/><path d="M113 62h54m-54 7h54m-54 32h54m-54 9h54" /><rect x="114" y="78" width="20" height="14" fill="#ffa577"/><path d="M141 80h25m-25 9h25"/></g>
+<g transform="rotate(14 219 104)"><path fill="#81d19d" d="M204 40v26q-20 10-20 32v64h65V98q0-22-20-32V40z"/><rect x="201" y="28" rx="4" width="31" height="14" fill="#00634c"/><path d="M185 98h63v30h-63z" fill="#fffef2"/><path stroke="white" stroke-linecap="round" d="M211 56v15l-12 14"/></g>
+<path fill="#0a795f" d="M87 124h185l-12 74H99z"/><rect x="79" y="116" width="201" height="17" rx="6" fill="#36ad7e"/>
+<path d="M161 168q-6-24 18-24l-6-6m25 15q13 24-13 24l6 6" stroke="#e3ffbd" stroke-width="5" fill="none" stroke-linecap="round"/>
+<path d="M67 83l4-11 4 11 11 4-11 4-4 11-4-11-11-4z" fill="#ffdf73" stroke-width="2"/></g>
+</svg>
+<h1>어떻게 버리면 될까요?</h1><p class="lead">우리 동네 조례에서 분리배출 방법을 찾아보세요.</p>
+<form id="form"><select id="district" aria-label="지역"><option>서대문구</option><option>송파구</option></select>
+<input type="search" id="query" maxlength="160" aria-label="품목 또는 질문" value="신문지" placeholder="품목 또는 질문" required>
+<button class="go" aria-label="검색" disabled><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><span>검색</span></button></form>
+<div class="tips"><span>예시 검색</span><button>신문지</button><button>에어컨</button><button>대형폐기물</button><button>종량제봉투</button></div>
+</section>
+<section id="controls" hidden>
+<div class="actions"><b>내 컴퓨터에서 근거 선택</b><select id="model" aria-label="로컬 모델"><option>122B</option><option>27B</option></select><button id="ai">로컬 AI로 확인</button></div>
+<small>명확한 항목은 바로 발췌합니다. 그 외에는 선택한 모델이 로드될 수 있습니다. 외부 전송 없이 최대 4개 품목을 쉼표로 구분하세요.</small>
+<details><summary>개발자 기록</summary><div id="dev"><small id="stats">아직 요청이 없습니다.</small></div></details>
+</section><section id="answer" aria-live="polite"></section><section id="hits" aria-live="polite"></section></main>
+<aside><details><summary>개발 평가 기록 <i></i></summary>
+<div class="excerpt"><b>로컬 검색 · 개발 표본 재생</b>
+<p>Hit@5 __HIT__　·　MRR@5 __MRR__</p>
+<small>AI 근거 선택 전 Python 검색 결과입니다. 기존 상위 후보 60건에서 정답 근거가 지정된 질문 8개를 재생했습니다. 일반 검색 화면은 Rust 검색을 사용합니다.</small>
+<hr><b>맥 미니 · 별도 가상 질문 실험</b>
+<p>122B Thinking OFF · 기본 3/3 · 중앙값 1.12초
+27B 기본 설정 · 기본 12/12 · 중앙값 24.44초</p>
+<small>2026.12.14–15에 기록한 과거 실험입니다. 표본과 설정이 달라 모델 간 속도를 직접 비교할 수 없습니다. 현재 앱의 응답 속도는 개발자 기록에서 확인하세요.</small></div></details></aside>
+<footer><p>2026.11.26 개발 표본 60건에서 최대 5건을 표시합니다. 최신 기준과 표의 열 제목은 원문을 확인하세요.</p>
+© axfehlerlee · 개인 추가 코드에 한함<br>상업적 이용 금지. 이용하려면 권리자의 사전 허락을 받아야 합니다. 허락 요청: axfehlerlee@gmail.com</footer>
+<script>
+const byId=id=>document.getElementById(id), q=byId('query'),district=byId('district'),hits=byId('hits');
+__ASSIST__
+(async()=>{
+ const {instance:{exports:app}}=await WebAssembly.instantiate(Uint8Array.from(atob('__WASM__'),c=>c.charCodeAt(0)));
+ function find(value){
+   const bytes=new TextEncoder().encode(value.normalize('NFKC'));
+   if(bytes.length>4096){hits.textContent='검색어를 줄여 주세요.';return}
+   new Uint8Array(app.memory.buffer,app.input(),bytes.length).set(bytes);
+   const len=app.search(bytes.length,district.selectedIndex);
+   return new TextDecoder().decode(new Uint8Array(app.memory.buffer,app.output(),len));
+ }
+ function update(){
+   clearAnswer(); hits.replaceChildren();
+   let parts=items();
+   if(!parts.length || parts.length>4){hits.textContent='한 번에 1~4개 품목을 입력하세요.';return}
+   if(q.value.includes(district.selectedIndex?'서대문구':'송파구'))parts=[q.value];
+   for(const part of parts){
+     if(parts.length>1)node('h2',part,hits);
+     const section=node('section','',hits);
+     section.innerHTML=find(part)||'';
+   }
+ }
+ byId('form').onsubmit=e=>{e.preventDefault();update()};
+ district.onchange=()=>{const tips=document.querySelectorAll('.tips button');tips[0].textContent=district.selectedIndex?'특수규격봉투':'신문지';tips[1].textContent=district.selectedIndex?'배출방법':'에어컨';update()};
+ document.querySelectorAll('.tips button').forEach(b=>b.onclick=()=>{q.value=b.textContent;update()});
+ document.querySelector('.go').disabled=false;
+ update();byId('status').textContent='오프라인 검색 가능';
+})().catch(()=>{byId('status').textContent='검색 준비 실패';hits.textContent='WebAssembly를 지원하는 브라우저에서 열어 주세요.'});
+</script></html>

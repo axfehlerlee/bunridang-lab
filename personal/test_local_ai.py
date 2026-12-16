@@ -1,0 +1,69 @@
+# © axfehlerlee
+# 상업적 이용 금지. 이용하려면 권리자의 사전 허락을 받아야 합니다. 허락 요청: axfehlerlee@gmail.com
+import json
+import unittest
+from local_ai import MODELS, select, retrieve, body
+
+
+class Fake:
+    def __init__(self,*answers):
+        self.answers=list(answers)
+        self.calls=[]
+        self.busy=False
+
+    def __call__(self,path,payload=None):
+        if path=="tags":
+            return {"models":[{"name":m,"digest":h} for m,h in MODELS.values()]}
+        if path=="show":
+            return {"capabilities":["completion"]}
+        if path=="ps":
+            return {"models":[{"name":"busy"}] if self.busy else []}
+        self.calls.append(payload)
+        text=self.answers.pop(0)
+        return dict(model=payload["model"],done=True,done_reason="stop" if text else "length",
+                    message={"content":text},eval_count=9)
+
+
+class Routing(unittest.TestCase):
+    def test_direct(self):
+        out=select("신문지","서대문구","122B",None)
+        self.assertEqual(out["reason"],"direct")
+        self.assertIn("묶어서",out["text"])
+
+    def test_no_call(self):
+        for q in ["스티로폼","깨진 유리병","신문지 가격","우유팩은 우야지"]:
+            self.assertEqual(select(q,"서대문구","122B",None)["reason"],"insufficient")
+        self.assertEqual(select("송파구 신문지","서대문구","122B",None)["reason"],"district_conflict")
+        self.assertEqual(select("신문지","서대문구","35B",None)["reason"],"invalid_input")
+
+    def test_retry(self):
+        fake=Fake("",'{"id":0}')
+        out=select("신문지는 우야지","서대문구","122B",fake)
+        self.assertEqual(out["reason"],"selected")
+        self.assertEqual([c["options"]["num_predict"] for c in fake.calls],[512,1024])
+        self.assertTrue(all(c["think"] is False for c in fake.calls))
+        self.assertEqual(out["text"],body(retrieve("신문지는 우야지","서대문구")[0]))
+
+    def test_bad_output(self):
+        for value in ['{"id":true}','{"id":9}','bad','{"id":0,"text":"가짜"}','{"id":-1}']:
+            out=select("에어컨","서대문구","27B",Fake(value))
+            self.assertNotIn("text",out)
+
+    def test_limit(self):
+        self.assertEqual(select("에어컨","서대문구","122B",Fake("",""))["reason"],"length")
+
+    def test_busy(self):
+        fake=Fake()
+        fake.busy=True
+        self.assertEqual(select("에어컨","서대문구","122B",fake)["reason"],"other_model_loaded")
+        self.assertFalse(fake.calls)
+
+    def test_conditions(self):
+        self.assertTrue(retrieve("66㎡형 에어컨","서대문구"))
+        self.assertFalse(retrieve("555㎡형 에어컨","서대문구"))
+
+    def test_parent_category(self):
+        from replay import report
+        stats=report()
+        self.assertEqual((stats['hit'],stats['n']), (5,8))
+        self.assertEqual(next(r['first'] for r in stats['rows'] if r['case']=='dev-sd-aircon-66'),1)

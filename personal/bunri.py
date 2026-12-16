@@ -1,0 +1,117 @@
+# © axfehlerlee
+# 상업적 이용 금지. 이용하려면 권리자의 사전 허락을 받아야 합니다. 허락 요청: axfehlerlee@gmail.com
+"""Offline personal search over the team's archived development candidates."""
+import argparse
+import csv
+import json
+import re
+import statistics
+import unicodedata
+from collections import defaultdict
+from pathlib import Path
+
+DATA = Path(__file__).resolve().parent / "fixtures"
+DISTRICTS = {"송파구": "songpa-", "서대문구": "seodaemun-"}
+
+
+def read(name):
+    with (DATA / (name + ".csv")).open(encoding="utf-8-sig", newline="") as file:
+        return list(csv.DictReader(file))
+
+
+def body(row):
+    item = json.loads(row["text"])
+    if "text" in item:
+        return item["text"]
+    cells = item["row"]["cells"]
+    return " | ".join(c["text"].strip() for c in cells if c["text"].strip())
+
+
+def terms(text):
+    text = unicodedata.normalize("NFKC", text).lower()
+    text = re.sub(r"(송파구|서대문구)", "", text)
+    text = re.sub(r"(\d+)\s*(리터|ℓ|l)", r"\1l", text)
+    return set(re.findall(r"(?=([가-힣]{2}))", text)) | set(re.findall(r"\d+(?:m2|l)?", text))
+
+
+def rank(question, district, candidates):
+    if district not in DISTRICTS or any(d in question and d != district for d in DISTRICTS):
+        raise ValueError("질문과 선택한 지역을 확인해 주세요.")
+    words = terms(question)
+    scored = {}
+    for row in candidates:
+        if row["district"] != district or not row["document_id"].startswith(DISTRICTS[district]):
+            continue
+        key = row["chunk_id"]
+        if key in scored:
+            continue
+        hits = words & terms(body(row))
+        title_hits = words & terms(row["title"])
+        score = sum(3 if t[0].isdigit() else 1 for t in hits) + 0.25 * len(title_hits)
+        scored[key] = (score, row)
+    return sorted(scored.values(), key=lambda pair: -pair[0])
+
+
+def search(question, district):
+    # Never use evaluation labels or saved answers for retrieval.
+    candidates = sorted(read("candidates"), key=lambda r: r["chunk_id"])
+    return [row for score, row in rank(question, district, candidates) if score > 0][:5]
+
+
+def measure(cases, runs, candidates, variant, rerank=False):
+    by_run = defaultdict(list)
+    for row in candidates:
+        by_run[row["run_id"]].append(row)
+    selected = [r for r in runs if r["configuration"] == variant]
+    if len(selected) != len(cases) or {r["case_id"] for r in selected} != set(cases):
+        raise ValueError("평가 문항 중복 또는 누락")
+    ranks = {}
+    for run in selected:
+        case = cases[run["case_id"]]
+        rows = sorted(by_run[run["run_id"]], key=lambda r: int(r["rank"]))
+        if ([int(r["rank"]) for r in rows] != list(range(1, 6))
+                or run["original_question"] != case["question"]
+                or any(r["case_id"] != case["case_id"] or r["configuration"] != variant
+                       or r["dataset_id"] != case["dataset_id"] for r in rows)):
+            raise ValueError("저장된 입력 또는 후보 순위가 일치하지 않습니다.")
+        if case["expected_status"] != "answered":
+            continue
+        if rerank:
+            rows = [r for _, r in rank(case["question"], case["district"], rows)]
+        gold = set(json.loads(case["allowed_chunk_ids_json"]))
+        ranks[case["case_id"]] = next((i for i,r in enumerate(rows,1)
+                                       if r["chunk_id"] in gold), None)
+    return ranks
+
+
+def benchmark():
+    cases = {r["case_id"]:r for r in read("cases")}
+    runs, candidates = read("runs"), read("candidates")
+    for variant in "ABC":
+        old = measure(cases, runs, candidates, variant)
+        new = measure(cases, runs, candidates, variant, True)
+        for name, ranks in [("저장 순위",old), ("로컬 재정렬",new)]:
+            hit = sum(bool(v) for v in ranks.values())
+            mrr = statistics.mean(1/v if v else 0 for v in ranks.values())
+            print(f"{variant} {name}  Hit@5 {hit}/{len(ranks)}  MRR@5 {mrr:.4f}")
+        for key in old:
+            if old[key] != new[key]:
+                print(f"  {key}  {old[key]} → {new[key]}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("question", nargs="?")
+    parser.add_argument("--district", choices=DISTRICTS)
+    args = parser.parse_args()
+    if not args.question:
+        benchmark()
+    elif not args.district:
+        parser.error("--district로 지역을 선택해 주세요.")
+    else:
+        results = search(args.question, args.district)
+        print("개발 표본의 검색 후보입니다. 현행 배출 기준은 관할 구청에서 확인하세요.")
+        if not results:
+            print("일치하는 근거를 찾지 못했습니다.")
+        for n, row in enumerate(results, 1):
+            print(n, row["title"], row["source_location"], body(row), row["source_url"], sep="\n")
